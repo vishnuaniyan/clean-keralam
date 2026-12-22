@@ -60,7 +60,10 @@ input{width:100%;margin:12px 0 18px;accent-color:var(--green);cursor:pointer;hei
 #whatsapp,#save{width:100%;margin-top:14px;padding:0 8px}
 #whatsapp{background:#0b8145}
 #whatsapp:hover{background:#086b3a}
-#shareHint{display:block;margin:8px auto 0;text-align:center;line-height:1.4}
+#shareHint{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:0 12px;margin:4px auto 0;line-height:1.4}
+.copyCaption{width:auto;color:#096b40;font-size:13px;min-height:32px;text-decoration:underline;text-underline-offset:3px}
+.captionText{display:block;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all;text-align:center}
+#result .copyCaption{margin:auto;display:flex}
 #save{background:#fff;border:1px solid #97c3a7;color:#11683e;box-shadow:none}
 #save:hover{background:#eff9f0}
 #error{color:#9e2f21;line-height:1.45;font-size:14px;margin-top:10px}
@@ -84,9 +87,9 @@ dialog button{width:100%}
  .actions{order:2;width:100%;max-width:370px}#upload{background:none;border:0;padding:0}.primary{width:100%}
  .types{margin-top:10px;font-size:12px}.privacy{margin-top:9px;font-size:12px}
  #controls{padding:14px 16px}input{margin:6px 0 8px}#whatsapp,#save{margin-top:10px;min-height:46px;font-size:15px}
- #shareHint{font-size:12px;margin-top:6px}
+ #shareHint,.copyCaption{font-size:12px}
  body.editing main{gap:10px;padding-top:13px}body.editing h1,body.editing footer{display:none}
- body.editing aside{padding-bottom:9px;max-width:min(100%,max(226px,calc((100svh - 444px) * .8)))}
+ body.editing aside{padding-bottom:9px;max-width:min(100%,max(226px,calc((100svh - 455px) * .8)))}
  .sub{padding:9px 3px;font-size:13px;gap:6px}
 }
 @media(max-width:360px){#help{width:41px;height:41px;padding:0}#help span{display:none}.brand{width:177px}}
@@ -168,7 +171,8 @@ a[aria-disabled="true"]{opacity:.5;cursor:wait}
 <path d="M3 21.2l1.35-4.9a9.3 9.3 0 1 1 3.54 3.6Z" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"/>
 <path fill="currentColor" d="M8.6 6.8c-.5 0-1.8 1.1-1.8 2.7 0 2.5 4.4 7.6 8.2 7.6 1.3 0 2.5-1 2.6-2.3.1-.5-.1-.6-.5-.8l-2.2-1.1c-.4-.2-.6-.1-.8.2l-1 1.2c-.2.2-.4.2-.7 0a8.4 8.4 0 0 1-3-2.9c-.2-.3-.1-.4.1-.6l.8-1c.2-.2.2-.4.1-.7l-.8-1.9c-.1-.3-.3-.4-1-.4Z"/>
 </svg>Share to WhatsApp Status</button>
-<small id="shareHint">In the share menu, choose WhatsApp → My Status.</small>
+<small id="shareHint"><span>WhatsApp → My Status</span><button class="copyCaption" type="button" aria-live="polite">Copy caption</button></small>
+<small id="editorCaption" class="captionText" hidden></small>
 <a id="save" class="primary" download="clean-keralam-green-keralam.png" href="#result"><svg class="icon" viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5M4 16v3q0 2 2 2h12q2 0 2-2v-3"/></svg>Download poster</a>
 </div>
 <div id="error" role="alert"></div>
@@ -183,6 +187,7 @@ a[aria-disabled="true"]{opacity:.5;cursor:wait}
 <ol><li>Choose a photo from your device. A portrait with some space around your face works well.</li>
 <li>Drag the photo inside the green frame to position it. Use the zoom slider for a closer crop. You can also focus the photo and move it with the arrow keys.</li>
 <li>Tap <b>Share to WhatsApp Status</b>, choose <b>WhatsApp</b>, then select <b>My Status</b> and confirm in WhatsApp.</li>
+<li>If WhatsApp skips the caption, tap <b>Copy caption</b> before sharing and paste it into the status editor.</li>
 <li>If that option is missing, use <b>Download poster</b> and add the saved image to your status in WhatsApp.</li></ol>
 <form method="dialog"><button class="primary">Got it</button></form></dialog>
 <dialog id="result" aria-labelledby="ready" aria-describedby="saveHelp statusHelp">
@@ -190,6 +195,7 @@ a[aria-disabled="true"]{opacity:.5;cursor:wait}
 <form method="dialog"><button autofocus class="close" aria-label="Close poster"><svg class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button></form></div>
 <img id="finished" alt="Your full-resolution campaign poster" width="1080" height="1350">
 <p id="statusHelp" hidden>Sharing is unavailable here. Tap <b>Save PNG</b>, then open WhatsApp and add the saved poster to <b>My Status</b>.</p>
+<div id="statusCaption" hidden><small class="captionText"></small><button type="button" class="copyCaption" aria-live="polite">Copy caption</button></div>
 <p id="saveHelp">If the download didn’t start, <span class="touch">press and hold the image above, then select the option to save it.</span><span class="mouse">right-click the image above and choose <b>Save image as…</b></span></p>
 <div class="row">
 <a id="retry" class="primary" download="clean-keralam-green-keralam.png">Save PNG</a>
@@ -287,6 +293,28 @@ zoom.oninput=()=>{
 $('reset').onclick=reset;
 const save=$('save'),result=$('result'),finished=$('finished'),retry=$('retry');
 const whatsapp=$('whatsapp'),share=$('share');
+const statusCaption='make yours at me.cleankeralamgreenkeralam.com';
+document.querySelectorAll('.captionText').forEach(el=>el.textContent=statusCaption);
+document.querySelectorAll('.copyCaption').forEach(button=>{
+ let timer;
+ button.onclick=async()=>{
+  clearTimeout(timer);
+  try{
+   await navigator.clipboard.writeText(statusCaption);
+   button.textContent='Copied!';
+  }catch{
+   const text=button.parentElement.querySelector('.captionText')||$('editorCaption');
+   text.hidden=false;
+   const range=document.createRange();
+   range.selectNodeContents(text);
+   const selection=window.getSelection();
+   selection.removeAllRanges();
+   selection.addRange(range);
+   button.textContent='Copy selected text';
+  }
+  timer=setTimeout(()=>button.textContent='Copy caption',2500);
+ };
+});
 let shareFile=null,loading=false,sharing=false;
 function setLoading(value){
  loading=value;
@@ -326,19 +354,25 @@ function showPoster(png,image,forStatus){
  share.hidden=!image;
  $('saveHelp').hidden=forStatus;
  $('statusHelp').hidden=!forStatus;
+ $('statusCaption').hidden=!forStatus;
  retry.href=png;
  finished.src=png;
  if(result.showModal)result.showModal();
  else result.setAttribute('open','');
 }
-async function openShareMenu(image,onFailure){
+async function openShareMenu(image,onFailure,caption){
  if(sharing)return;
  sharing=true;
  whatsapp.disabled=share.disabled=true;
  $('shareError').textContent='';
  try{
-  // Only the finished PNG goes to the share sheet. The user selects the destination.
-  await navigator.share({files:[image]});
+  const payload={files:[image]};
+  if(caption){
+   const withCaption={...payload,text:caption};
+   if(navigator.canShare(withCaption))payload.text=caption;
+   else $('editorCaption').hidden=false;
+  }
+  await navigator.share(payload);
  }catch(error){
   if(error.name!=='AbortError')onFailure();
  }finally{
@@ -353,7 +387,7 @@ whatsapp.onclick=()=>{
  if(!png)return;
  const image=shareableImage(png);
  const offerDownload=()=>showPoster(png,null,true);
- if(image)return openShareMenu(image,offerDownload);
+ if(image)return openShareMenu(image,offerDownload,statusCaption);
  offerDownload();
 };
 share.onclick=()=>{
